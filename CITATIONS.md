@@ -37,6 +37,9 @@ If you use this pipeline, please cite it (see the README) and the tools it runs.
 - **MultiQC**
   Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. *Bioinformatics.* 2016;32(19):3047-3048. doi:10.1093/bioinformatics/btw354
 
+- **MANE** (promoter TSS with `--promoter_tss mane/canonical`)
+  Morales J, Pujar S, Loveland JE, et al. A joint NCBI and EMBL-EBI transcript set for clinical genomics and research. *Nature.* 2022;604(7905):310-315. doi:10.1038/s41586-022-04558-8
+
 ## Test data
 
 - nf-core test-datasets, `cutandrun` branch: GEO GSE145187 reads subsampled to 10,000 read pairs and an hg38 chromosome 20 bowtie2 index. https://github.com/nf-core/test-datasets/tree/cutandrun

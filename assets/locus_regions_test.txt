@@ -1,0 +1,3 @@
+# Test loci (hg38 chr20): a transcript name from the test BED, and coordinates
+NM_006943.3	SOX12_locus
+chr20:470000-560000	CSNK2A1_region

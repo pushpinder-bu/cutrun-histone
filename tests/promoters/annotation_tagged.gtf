@@ -1,0 +1,7 @@
+chr3	x	gene	41194741	41260096	.	+	.	gene_id "ENSG00000168036.16"; gene_name "CTNNB1"; gene_type "protein_coding";
+chr3	x	transcript	41194741	41256000	.	+	.	gene_id "ENSG00000168036.16"; transcript_id "ENST1"; gene_name "CTNNB1"; gene_type "protein_coding";
+chr3	x	transcript	41199422	41240443	.	+	.	gene_id "ENSG00000168036.16"; transcript_id "ENST2"; gene_name "CTNNB1"; gene_type "protein_coding"; tag "basic"; tag "Ensembl_canonical"; tag "MANE_Select";
+chr2	x	gene	231453531	231483641	.	-	.	gene_id "ENSG00000115053.15"; gene_name "NCL"; gene_type "protein_coding";
+chr2	x	transcript	231453531	231464484	.	-	.	gene_id "ENSG00000115053.15"; transcript_id "ENST3"; gene_name "NCL"; gene_type "protein_coding"; tag "Ensembl_canonical";
+chr1	x	gene	1000	9000	.	+	.	gene_id "ENSG00000000001"; gene_name "NOTAG"; gene_type "protein_coding";
+chr1	x	gene	1000	9000	.	+	.	gene_id "ENSG00000000002"; gene_name "LNC"; gene_type "lncRNA";

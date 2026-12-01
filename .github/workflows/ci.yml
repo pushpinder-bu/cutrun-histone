@@ -45,6 +45,10 @@ jobs:
           test -s results/overlap/H3K4me3_regions_upset.png
           # rep2_IgG is listed twice in the test samplesheet: merged, it must have 20000 read pairs
           grep -P '^rep2_IgG\t' results/qc/QC_summary.tsv | cut -f4 | grep -qx 20000
+          # locus plots (test regions file) and the promoter report
+          test -s results/locus_plots/SOX12_locus.png
+          test -s results/locus_plots/CSNK2A1_region.pdf
+          test -s results/overlap/promoters_report.txt
           column -t results/qc/QC_summary.tsv
           column -t results/peaks/peak_summary.tsv
       - name: Upload logs if the run failed
@@ -55,3 +59,28 @@ jobs:
           path: |
             .nextflow.log
             results/pipeline_info/
+
+  promoters:
+    name: Promoter TSS choice (${{ matrix.case }})
+    needs: stub
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:          # tiny GTFs with CTNNB1 and NCL, whose gene start is not their main TSS
+          - { case: tagged_auto,       gtf: annotation_tagged.gtf,   mode: auto,       mane: "" }
+          - { case: tagged_gene_start, gtf: annotation_tagged.gtf,   mode: gene_start, mane: "" }
+          - { case: untagged_auto,     gtf: annotation_untagged.gtf, mode: auto,       mane: "" }
+          - { case: untagged_mane,     gtf: annotation_untagged.gtf, mode: mane,       mane: MANE.test.summary.txt }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: nf-core/setup-nextflow@v3
+        with:
+          version: "24.04"
+      - name: Run PROMOTERS and compare with the expected BED
+        run: |
+          T=tests/promoters
+          MANE_OPT=""; if [ -n "${{ matrix.mane }}" ]; then MANE_OPT="--mane_summary $T/${{ matrix.mane }}"; fi
+          nextflow run $T/main.nf -profile docker --gtf $T/${{ matrix.gtf }} --promoter_tss ${{ matrix.mode }} $MANE_OPT --outdir out
+          cat out/overlap/promoters_report.txt
+          diff out/overlap/promoters.bed $T/expected_${{ matrix.case }}.bed

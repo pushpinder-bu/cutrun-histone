@@ -4,7 +4,7 @@
 
 A Nextflow pipeline for paired-end CUT&RUN histone-mark data (e.g. H3K27me3, H3K4me3 with IgG controls), set up for the BU SCC cluster.
 
-> **Version:** 1.0.0 (see [CHANGELOG](CHANGELOG.md)).
+> **Version:** 1.1.0 (see [CHANGELOG](CHANGELOG.md)).
 
 ## What it does
 
@@ -18,6 +18,8 @@ A Nextflow pipeline for paired-end CUT&RUN histone-mark data (e.g. H3K27me3, H3K
 | Peak calling against each cell type's IgG: MACS2 (broad or narrow by mark), SEACR, consensus, blacklist, FRiP | MACS2, SEACR, bedtools | done |
 | Peak overlap tables and UpSet plots across cell types (regions and genes) | bedtools, Python | done |
 | Merging re-sequenced FASTQs (several samplesheet rows per sample) | coreutils | done |
+| Promoters at each gene's main TSS (MANE Select / canonical transcript) | awk | done |
+| Browser-style figures of chosen loci (all marks and cell types, optional RNA-seq panel) | pyBigWig, matplotlib | done |
 
 ## Quick start: try it on test data
 
@@ -121,7 +123,60 @@ The Nextflow controller itself needs to keep running for the whole run. Either s
 | `--seacr_mode` | `stringent` (or `relaxed`) |
 | `--blacklist` | BED of regions removed from peaks (default: none) |
 | `--promoter_flank` | `2500` (promoter = TSS ± this, for gene-level overlaps) |
+| `--promoter_tss` | `auto` (which TSS per gene: `auto`, `mane`, `canonical`, `gene_start`; see [Promoters](#promoters)) |
+| `--mane_summary` | NCBI MANE summary file (`MANE.GRCh38.v*.summary.txt.gz`), for GTFs without MANE tags (default: none) |
+| `--locus_regions` | file of loci to plot (default: none = no locus plots; see [Locus plots](#locus-plots)) |
+| `--locus_flank` | `20000` (bp added around genes and gene clusters) |
+| `--locus_rna` / `--locus_rna_log2` | optional RNA-seq table for the locus plots / `false` (set `true` for log2 values) |
 | `--domain_merge_distance` / `--overlap_bin_size` | `5000` / `5000` (broad marks: peaks joined into domains, compared in bins) |
+
+## Promoters
+
+Gene-level results (the `genes` overlap tables) use promoters = TSS ± `--promoter_flank` of protein-coding genes.
+Which TSS is used matters: the `gene` line of a GTF starts at the **most upstream TSS of any isoform**, which for
+some genes is a rarely used long isoform. On GRCh38 (Ensembl 92 GTF) the main TSS of 2,560 of 19,870 protein-coding
+genes is more than 2.5 kb from the gene start (e.g. LDHB 100 kb, GNAS 52 kb, NCL 19 kb, CTNNB1 4.8 kb), so a window
+at the gene start misses their real promoter.
+
+| `--promoter_tss` | TSS used |
+|---|---|
+| `auto` (default) | `mane` if `--mane_summary` is given, else `canonical` if the GTF has `MANE_Select` / `Ensembl_canonical` tags, else `gene_start` (with a warning in the report) |
+| `mane` | MANE Select transcript start from NCBI's MANE summary file, matched by Ensembl gene ID (for GTFs without tags, e.g. older Ensembl) |
+| `canonical` | transcript tagged `MANE_Select` in the GTF, else `Ensembl_canonical` (GENCODE ≥ v35, Ensembl ≥ 104) |
+| `gene_start` | GTF gene start (the v1.0.0 behaviour) |
+
+Genes without a MANE/canonical transcript keep their gene start. `overlap/promoters.bed` records the TSS source of
+every gene (column 8) and `overlap/promoters_report.txt` the counts. With a BED annotation (as in the test profile)
+each BED entry gives one promoter, as before. MANE summary: https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/
+
+```bash
+# BU SCC (Ensembl 92 GTF, no MANE tags): use the MANE summary file
+nextflow run pushpinder-bu/cutrun-histone -r v1.1.0 -profile scc,singularity --input samplesheet.csv \
+    --mane_summary /path/to/MANE.GRCh38.v1.5.summary.txt.gz
+```
+
+## Locus plots
+
+Give a regions file and the pipeline draws a browser-style figure (PNG + PDF, `locus_plots/`) of each locus: coverage
+of every mark and cell type (one y-scale per mark, the cell type's control as a grey line, MACS2 peaks as bars), the
+gene models, and optionally RNA-seq expression of the genes in the region.
+
+```
+# locus_regions.txt: one per line, optional label after a TAB
+regex:^HOXA[0-9]+$	HOXA_cluster       # all genes matching a pattern (a gene cluster), +/- --locus_flank
+TFAP2A                                  # one gene (name or ID), +/- --locus_flank
+chr6:166137655-166188700	TBXT_region  # coordinates
+```
+
+```bash
+nextflow run pushpinder-bu/cutrun-histone -r v1.1.0 -profile scc,singularity --input samplesheet.csv \
+    --locus_regions locus_regions.txt --locus_rna rna_cpm.tsv
+```
+
+`--locus_rna` (optional) is a tab-separated table: first column gene ID or name (a `gene_name` column is also used),
+then one column per RNA-seq sample named `<cell_type>_<replicate>` with `cell_type` as in the samplesheet
+(e.g. `mesPericyte_1`). Values are plotted as given (e.g. CPM); add `--locus_rna_log2` for log2 values.
+Adding a locus later only needs a new line in the file and `-resume`.
 
 ## Reproducibility
 
@@ -140,6 +195,8 @@ conf/base.config         # CPUs and time limits per label (process_low / medium 
 conf/scc.config          # BU SCC: SGE executor and Singularity image cache
 conf/test.config         # small public test dataset
 bin/upset_plot.py        # UpSet plots (numpy + matplotlib)
+bin/locus_plots.py       # locus figures (pyBigWig + matplotlib)
+tests/promoters/         # tiny GTFs + MANE file and expected promoters for each --promoter_tss mode (run in CI)
 .github/workflows/ci.yml # GitHub Actions: stub run + test data with Docker
 assets/                  # example and test samplesheets; NO_FILE placeholder for optional inputs
 ```
@@ -159,6 +216,8 @@ results/
 │   ├── macs2/  seacr/                               # raw peak calls
 │   └── final/<sample>.{macs2,consensus,seacr.filtered}.bed   # blacklist removed
 ├── overlap/<mark>_{regions|bins|genes}_{matrix.tsv,combinations.tsv,upset.png}
+│   promoters.bed, promoters_report.txt              # promoters used for gene-level overlaps, with TSS source
+├── locus_plots/<label>.{png,pdf}                    # only with --locus_regions
 ├── qc/
 │   ├── QC_summary.tsv                               # one row per sample
 │   ├── fastqc/  flagstat/  preseq/
@@ -188,6 +247,7 @@ Nextflow downloads the tagged version from GitHub; no manual copy is needed.
 6. Per-cell-type fingerprint plots and TSS profiles ✅
 7. Peak calling with matched IgG (MACS2 narrow/broad by mark, SEACR, consensus) and overlaps across cell types ✅
 8. Merging re-sequenced FASTQs (several rows per sample) ✅ → **v1.0.0**
+9. Promoters at the main (MANE/canonical) TSS; locus plots ✅ → **v1.1.0**
 
 Possible next steps: parameter schema (`nextflow_schema.json`), integration with RNA-seq.
 
@@ -195,7 +255,7 @@ Possible next steps: parameter schema (`nextflow_schema.json`), integration with
 
 If you use this pipeline, please cite:
 
-> Pushpinder Bawa. cutrun-histone: a Nextflow pipeline for CUT&RUN histone-mark analysis (version 1.0.0). https://github.com/pushpinder-bu/cutrun-histone
+> Pushpinder Bawa. cutrun-histone: a Nextflow pipeline for CUT&RUN histone-mark analysis (version 1.1.0). https://github.com/pushpinder-bu/cutrun-histone
 
 and the tools it uses, listed in [CITATIONS.md](CITATIONS.md).
 

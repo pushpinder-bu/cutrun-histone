@@ -5,6 +5,17 @@ Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+- **Choice of TSS for promoters** (`--promoter_tss`, `--mane_summary`): `auto` (default), `mane` (MANE Select TSS from NCBI's MANE summary file, matched by Ensembl gene ID), `canonical` (GTF transcripts tagged `MANE_Select`, else `Ensembl_canonical`) or `gene_start`. On GRCh38 the GTF gene start missed the main TSS of 2,560 protein-coding genes by more than 2.5 kb.
+- `overlap/promoters.bed` (with the TSS source of each gene, gene ID and strand) and `overlap/promoters_report.txt`.
+- **Locus plots** (`LOCUS_PLOTS`, `bin/locus_plots.py`; `--locus_regions`, `--locus_flank`, `--locus_rna`, `--locus_rna_log2`): browser-style PNG/PDF figures of chosen loci (gene, gene cluster by regex, or coordinates) with coverage of every mark and cell type, control, MACS2 peaks, gene models and an optional RNA-seq panel.
+- Tests: `tests/promoters/` (tiny GTFs and MANE file, expected output for each mode) run in CI; the test profile now draws two locus plots (with a synthetic RNA table) and CI checks them.
+
+### Changed
+- With a GTF annotation, gene-level overlaps now use the MANE/canonical TSS when available (`--promoter_tss auto`). To reproduce v1.0.0 gene tables, use `--promoter_tss gene_start`. Region- and bin-level overlaps, peaks and all other outputs are unchanged.
+
 ## [1.0.0] - 2026-11-18
 
 First complete release: from FASTQ to QC, coverage, peaks and cross-cell-type overlaps.

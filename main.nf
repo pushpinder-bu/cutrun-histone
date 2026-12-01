@@ -21,6 +21,7 @@ include { PEAK_QC         } from './modules/local/peak_qc'
 include { PROMOTERS       } from './modules/local/promoters'
 include { PEAK_OVERLAP    } from './modules/local/peak_overlap'
 include { UPSET_PLOT      } from './modules/local/upset_plot'
+include { LOCUS_PLOTS     } from './modules/local/locus_plots'
 include { MULTIQC     } from './modules/local/multiqc'
 
 // Put one cell type's samples in a fixed order: control mark (IgG) first, then the other marks alphabetically.
@@ -40,6 +41,11 @@ def isControl(meta) {
 // =================== WORKFLOW ===================
 
 workflow {
+    if (!(params.promoter_tss in ['auto', 'mane', 'canonical', 'gene_start']))
+        error("--promoter_tss must be auto, mane, canonical or gene_start (got '${params.promoter_tss}')")
+    if (params.promoter_tss == 'mane' && !params.mane_summary)
+        error("--promoter_tss mane needs --mane_summary (NCBI MANE.GRCh38.v*.summary.txt.gz)")
+
     // ---- read the samplesheet ----
     // one row per FASTQ pair; a sample sequenced in several runs has several rows with the same 'sample'
     ch_rows = Channel
@@ -138,7 +144,8 @@ workflow {
                      storeDir: "${params.outdir}/peaks")
 
     // ---- overlaps across cell types, per mark (MACS2 peaks, blacklist removed) ----
-    PROMOTERS(file(params.gene_annotation, checkIfExists: true))
+    PROMOTERS(file(params.gene_annotation, checkIfExists: true),
+              file(params.mane_summary ?: "${projectDir}/assets/NO_FILE", checkIfExists: true))
     ch_by_mark = PEAK_QC.out.macs2
         .map { meta, bed -> tuple(meta.mark, meta.cell, bed) }
         .groupTuple()
@@ -148,6 +155,22 @@ workflow {
         }
     PEAK_OVERLAP(ch_by_mark, PROMOTERS.out.bed, ch_sizes)
     UPSET_PLOT(PEAK_OVERLAP.out.matrices, Channel.value(file("${projectDir}/bin/upset_plot.py", checkIfExists: true)))
+
+    // ---- optional: browser-style figures of chosen loci (all marks, all cell types, + RNA if given) ----
+    if (params.locus_regions) {
+        ch_manifest = BAMCOVERAGE.out.bw
+            .map { meta, bw -> "${meta.id}\t${meta.cell}\t${meta.mark}\t${isControl(meta)}\n" }
+            .collectFile(name: 'locus_manifest.tsv', sort: true)
+        LOCUS_PLOTS(
+            ch_manifest,
+            BAMCOVERAGE.out.bw.map { meta, bw -> bw }.collect(),
+            PEAK_QC.out.macs2.map { meta, bed -> bed }.collect(),
+            file(params.gene_annotation, checkIfExists: true),
+            file(params.locus_regions, checkIfExists: true),
+            file(params.locus_rna ?: "${projectDir}/assets/NO_FILE", checkIfExists: true),
+            file("${projectDir}/bin/locus_plots.py", checkIfExists: true)
+        )
+    }
 
     // mix + collect: gather QC files from all samples and steps, then run MultiQC once
     ch_multiqc = FASTQC.out.reports.flatten()
