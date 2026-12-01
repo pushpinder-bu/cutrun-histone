@@ -5,6 +5,15 @@ Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-01
+
+### Changed
+- `scc` profile: `--mane_summary` defaults to the NCBI MANE v1.5 summary in the shared GRCh38 reference folder, so SCC runs place promoters at each gene's MANE Select TSS without extra options (`--mane_summary false` restores the gene start).
+
+### Fixed
+- `PROMOTERS` no longer drops genes (or BED entries) whose promoter starts at the same position as another one (the previous `sort -u` on chromosome + start kept only one of them). Gene-level overlap tables can therefore gain rows; on the test BED, 2,342 promoters are kept instead of 1,541.
+- Optional file parameters (`--mane_summary`, `--blacklist`, `--locus_regions`, `--locus_rna`) can be switched off from the command line with `false`, `null` or `none` (previously the word was taken as a file name).
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

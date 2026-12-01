@@ -98,7 +98,7 @@ process PROMOTERS {
             nm=(NF>=4) ? \$4 : \$1":"\$2; print \$1, s, tss+fl, nm, 0, st, nm, "bed" }' annotation.txt > raw.bed
         echo "Annotation: BED; promoter = TSS +/- ${flank} bp of each BED entry (--promoter_tss not used)" > promoters_report.txt
     fi
-    LC_ALL=C sort -k1,1 -k2,2n -u raw.bed > promoters.bed
+    LC_ALL=C sort -k1,1 -k2,2n -k4,4 raw.bed | uniq > promoters.bed      # keep every gene, also genes sharing a TSS
     echo "Promoters: \$(wc -l < promoters.bed)" >> promoters_report.txt
     cat promoters_report.txt
     """

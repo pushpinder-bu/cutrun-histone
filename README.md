@@ -4,7 +4,7 @@
 
 A Nextflow pipeline for paired-end CUT&RUN histone-mark data (e.g. H3K27me3, H3K4me3 with IgG controls), set up for the BU SCC cluster.
 
-> **Version:** 1.1.0 (see [CHANGELOG](CHANGELOG.md)).
+> **Version:** 1.1.1 (see [CHANGELOG](CHANGELOG.md)).
 
 ## What it does
 
@@ -149,9 +149,11 @@ Genes without a MANE/canonical transcript keep their gene start. `overlap/promot
 every gene (column 8) and `overlap/promoters_report.txt` the counts. With a BED annotation (as in the test profile)
 each BED entry gives one promoter, as before. MANE summary: https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/
 
+On the BU SCC (`-profile scc`), `--mane_summary` already points to the MANE v1.5 file in the shared GRCh38
+reference folder. Elsewhere, pass it yourself:
+
 ```bash
-# BU SCC (Ensembl 92 GTF, no MANE tags): use the MANE summary file
-nextflow run pushpinder-bu/cutrun-histone -r v1.1.0 -profile scc,singularity --input samplesheet.csv \
+nextflow run pushpinder-bu/cutrun-histone -r v1.1.1 -profile local,docker --input samplesheet.csv \
     --mane_summary /path/to/MANE.GRCh38.v1.5.summary.txt.gz
 ```
 
@@ -255,7 +257,7 @@ Possible next steps: parameter schema (`nextflow_schema.json`), integration with
 
 If you use this pipeline, please cite:
 
-> Pushpinder Bawa. cutrun-histone: a Nextflow pipeline for CUT&RUN histone-mark analysis (version 1.1.0). https://github.com/pushpinder-bu/cutrun-histone
+> Pushpinder Bawa. cutrun-histone: a Nextflow pipeline for CUT&RUN histone-mark analysis (version 1.1.1). https://github.com/pushpinder-bu/cutrun-histone
 
 and the tools it uses, listed in [CITATIONS.md](CITATIONS.md).
 

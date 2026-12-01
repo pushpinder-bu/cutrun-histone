@@ -34,6 +34,11 @@ def orderByMark(cell, marks, files) {
 }
 
 // True for control samples (mark == --control_mark, default IgG)
+// optional file parameters: unset when null, false, or the words false / null / none (from the command line)
+def optionalPath(p) {
+    return (p == null || p == false || p.toString().toLowerCase() in ['false', 'null', 'none', '']) ? null : p
+}
+
 def isControl(meta) {
     return meta.mark == params.control_mark
 }
@@ -43,7 +48,7 @@ def isControl(meta) {
 workflow {
     if (!(params.promoter_tss in ['auto', 'mane', 'canonical', 'gene_start']))
         error("--promoter_tss must be auto, mane, canonical or gene_start (got '${params.promoter_tss}')")
-    if (params.promoter_tss == 'mane' && !params.mane_summary)
+    if (params.promoter_tss == 'mane' && !optionalPath(params.mane_summary))
         error("--promoter_tss mane needs --mane_summary (NCBI MANE.GRCh38.v*.summary.txt.gz)")
 
     // ---- read the samplesheet ----
@@ -137,7 +142,7 @@ workflow {
         .map { cell, meta, f, cf -> tuple(meta, f, cf) }
     SEACR_CALLPEAK(ch_seacr_in, ch_sizes)
 
-    ch_blacklist = Channel.value(file(params.blacklist ?: "${projectDir}/assets/NO_FILE", checkIfExists: true))
+    ch_blacklist = Channel.value(file(optionalPath(params.blacklist) ?: "${projectDir}/assets/NO_FILE", checkIfExists: true))
     PEAK_QC(MACS2_CALLPEAK.out.peaks.join(SEACR_CALLPEAK.out.peaks).join(FRAGMENTS.out.fragments), ch_blacklist)
     PEAK_QC.out.summary
         .collectFile(name: 'peak_summary.tsv', keepHeader: true, skip: 1, sort: { it.name },
@@ -145,7 +150,7 @@ workflow {
 
     // ---- overlaps across cell types, per mark (MACS2 peaks, blacklist removed) ----
     PROMOTERS(file(params.gene_annotation, checkIfExists: true),
-              file(params.mane_summary ?: "${projectDir}/assets/NO_FILE", checkIfExists: true))
+              file(optionalPath(params.mane_summary) ?: "${projectDir}/assets/NO_FILE", checkIfExists: true))
     ch_by_mark = PEAK_QC.out.macs2
         .map { meta, bed -> tuple(meta.mark, meta.cell, bed) }
         .groupTuple()
@@ -157,7 +162,7 @@ workflow {
     UPSET_PLOT(PEAK_OVERLAP.out.matrices, Channel.value(file("${projectDir}/bin/upset_plot.py", checkIfExists: true)))
 
     // ---- optional: browser-style figures of chosen loci (all marks, all cell types, + RNA if given) ----
-    if (params.locus_regions) {
+    if (optionalPath(params.locus_regions)) {
         ch_manifest = BAMCOVERAGE.out.bw
             .map { meta, bw -> "${meta.id}\t${meta.cell}\t${meta.mark}\t${isControl(meta)}\n" }
             .collectFile(name: 'locus_manifest.tsv', sort: true)
@@ -167,7 +172,7 @@ workflow {
             PEAK_QC.out.macs2.map { meta, bed -> bed }.collect(),
             file(params.gene_annotation, checkIfExists: true),
             file(params.locus_regions, checkIfExists: true),
-            file(params.locus_rna ?: "${projectDir}/assets/NO_FILE", checkIfExists: true),
+            file(optionalPath(params.locus_rna) ?: "${projectDir}/assets/NO_FILE", checkIfExists: true),
             file("${projectDir}/bin/locus_plots.py", checkIfExists: true)
         )
     }
