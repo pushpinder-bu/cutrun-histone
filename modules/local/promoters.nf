@@ -90,7 +90,7 @@ process PROMOTERS {
             preferred.tsv genes.tsv > raw.bed
         { echo "Annotation: GTF; promoter = TSS +/- ${flank} bp of protein-coding genes; --promoter_tss ${mode} -> \$mode"
           [ "\$mode" = gene_start ] && echo "WARNING: gene start = most upstream TSS of any isoform; consider --mane_summary or a GTF with MANE/canonical tags"
-          sort counts.txt; } > promoters_report.txt
+          sort -T . counts.txt; } > promoters_report.txt
     else
         # ---------------- BED: name in column 4, strand in column 6; one promoter per line ----------------
         awk -F'\\t' -v fl=${flank} 'BEGIN{OFS="\\t"} !/^(#|track|browser)/ && NF>=3 {
@@ -98,7 +98,7 @@ process PROMOTERS {
             nm=(NF>=4) ? \$4 : \$1":"\$2; print \$1, s, tss+fl, nm, 0, st, nm, "bed" }' annotation.txt > raw.bed
         echo "Annotation: BED; promoter = TSS +/- ${flank} bp of each BED entry (--promoter_tss not used)" > promoters_report.txt
     fi
-    LC_ALL=C sort -k1,1 -k2,2n -k4,4 raw.bed | uniq > promoters.bed      # keep every gene, also genes sharing a TSS
+    LC_ALL=C sort -T . -k1,1 -k2,2n -k4,4 raw.bed | uniq > promoters.bed      # keep every gene, also genes sharing a TSS
     echo "Promoters: \$(wc -l < promoters.bed)" >> promoters_report.txt
     cat promoters_report.txt
     """

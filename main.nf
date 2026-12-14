@@ -11,6 +11,7 @@ include { ALIGN       } from './modules/local/align'
 include { FILTER_BAM  } from './modules/local/filter_bam'
 include { BAMCOVERAGE } from './modules/local/bamcoverage'
 include { SAMTOOLS_STATS   } from './modules/local/samtools_stats'
+include { UNMARK_DUPLICATES } from './modules/local/unmark_duplicates'
 include { PRESEQ_LCEXTRAP } from './modules/local/preseq_lcextrap'
 include { PLOT_FINGERPRINT } from './modules/local/plot_fingerprint'
 include { TSS_PROFILE      } from './modules/local/tss_profile'
@@ -98,7 +99,9 @@ workflow {
         .join(FILTER_BAM.out.filtered)                 // + [filtered.bam, .bai]
         .join(ALIGN.out.log)                           // + [bowtie2.log]
     SAMTOOLS_STATS(ch_for_qc)
-    PRESEQ_LCEXTRAP(FILTER_BAM.out.markdup)
+    // preseq ignores reads flagged as duplicates: give it the markdup BAM with the flag cleared
+    UNMARK_DUPLICATES(FILTER_BAM.out.markdup)
+    PRESEQ_LCEXTRAP(UNMARK_DUPLICATES.out.bam)
 
     // collectFile: stack every sample's one-line summary into one table
     SAMTOOLS_STATS.out.summary

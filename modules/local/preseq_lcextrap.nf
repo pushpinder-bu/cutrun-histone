@@ -15,7 +15,7 @@ process PRESEQ_LCEXTRAP {
     maxRetries 1
 
     input:
-    tuple val(meta), path(bam), path(bai)
+    tuple val(meta), path(bam)                     // duplicate flag cleared (UNMARK_DUPLICATES)
 
     output:
     path "${meta.id}.lc_extrap.txt", emit: lc_extrap

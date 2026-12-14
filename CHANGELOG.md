@@ -5,6 +5,12 @@ Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-14
+
+### Fixed
+- **preseq library-complexity curves.** preseq skips reads flagged as duplicates, so it was given a BAM in which it could see (almost) no duplicates: curves were close to the diagonal (no saturation) and `lc_extrap` often failed with "max count before zero is less than min required count (4) duplicates removed" (the sample then had no curve). A new step, `UNMARK_DUPLICATES`, clears the duplicate flag (samtools `--remove-flags 0x400`) on a copy of the duplicate-marked BAM before preseq. **preseq curves from earlier versions are not valid**; rerun with `-resume` to replace them (only `UNMARK_DUPLICATES`, `PRESEQ_LCEXTRAP` and MultiQC run again).
+- `sort` in `PEAK_OVERLAP`, `PEAK_QC` and `PROMOTERS` writes its temporary files in the task folder (`-T .`). On the SCC a job's `/scratch/<job>` folder can be missing inside the container, which stopped a run at `PEAK_OVERLAP` ("sort: cannot create temporary file in '/scratch/...'").
+
 ## [1.1.1] - 2026-12-01
 
 ### Changed

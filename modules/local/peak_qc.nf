@@ -23,7 +23,7 @@ process PEAK_QC {
     def use_bl = blacklist.name != 'NO_FILE'
     """
     filt () {   # \$1 in, \$2 out: first 3 columns+, sorted, blacklisted regions removed
-        cut -f1-3 \$1 | LC_ALL=C sort -k1,1 -k2,2n > tmp.bed
+        cut -f1-3 \$1 | LC_ALL=C sort -T . -k1,1 -k2,2n > tmp.bed
         if ${use_bl}; then bedtools intersect -v -a tmp.bed -b ${blacklist} > \$2; else mv tmp.bed \$2; fi
     }
     filt ${macs2} ${meta.id}.macs2.bed
@@ -37,7 +37,7 @@ process PEAK_QC {
     for set in macs2 seacr.filtered consensus; do
         f=${meta.id}.\$set.bed
         n=\$(wc -l < \$f)
-        w=\$(awk '{print \$3-\$2}' \$f | sort -n | awk '{a[NR]=\$1} END{print (NR ? a[int((NR+1)/2)] : 0)}')
+        w=\$(awk '{print \$3-\$2}' \$f | sort -T . -n | awk '{a[NR]=\$1} END{print (NR ? a[int((NR+1)/2)] : 0)}')
         inp=\$( [ \$n -gt 0 ] && bedtools intersect -u -a ${fragments} -b \$f | wc -l || echo 0 )
         awk -v s=${meta.id} -v c=${meta.cell} -v m=${meta.mark} -v p=\${set%.filtered} -v n=\$n -v w=\$w -v i=\$inp -v t=\$total \\
             'BEGIN{printf "%s\\t%s\\t%s\\t%s\\t%d\\t%d\\t%.3f\\n", s, c, m, p, n, w, (t > 0 ? i / t : 0)}' >> ${meta.id}.peak_summary.tsv
