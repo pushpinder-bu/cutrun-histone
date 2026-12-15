@@ -4,7 +4,7 @@
 
 A Nextflow pipeline for paired-end CUT&RUN histone-mark data (e.g. H3K27me3, H3K4me3 with IgG controls), set up for the BU SCC cluster.
 
-> **Version:** 1.1.2 (see [CHANGELOG](CHANGELOG.md)).
+> **Version:** 1.1.3 (see [CHANGELOG](CHANGELOG.md)).
 
 ## What it does
 
@@ -154,7 +154,7 @@ On the BU SCC (`-profile scc`), `--mane_summary` already points to the MANE v1.5
 reference folder. Elsewhere, pass it yourself:
 
 ```bash
-nextflow run pushpinder-bu/cutrun-histone -r v1.1.2 -profile local,docker --input samplesheet.csv \
+nextflow run pushpinder-bu/cutrun-histone -r v1.1.3 -profile local,docker --input samplesheet.csv \
     --mane_summary /path/to/MANE.GRCh38.v1.5.summary.txt.gz
 ```
 
@@ -258,7 +258,7 @@ Possible next steps: parameter schema (`nextflow_schema.json`), integration with
 
 If you use this pipeline, please cite:
 
-> Pushpinder Bawa. cutrun-histone: a Nextflow pipeline for CUT&RUN histone-mark analysis (version 1.1.2). https://github.com/pushpinder-bu/cutrun-histone
+> Pushpinder Bawa. cutrun-histone: a Nextflow pipeline for CUT&RUN histone-mark analysis (version 1.1.3). https://github.com/pushpinder-bu/cutrun-histone
 
 and the tools it uses, listed in [CITATIONS.md](CITATIONS.md).
 

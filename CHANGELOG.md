@@ -5,6 +5,11 @@ Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-15
+
+### Fixed
+- **preseq read the BAM as BED text.** `preseq lc_extrap` treats its input as BAM only with `-B`; without it the counts were meaningless, so lc_extrap failed on most samples ("max count before zero is less than min required count (4) duplicates removed") and the curves it did write were not valid. `PRESEQ_LCEXTRAP` now runs `preseq lc_extrap -B -pe`. The 1.1.2 entry below put the failures down to duplicate flags; the missing `-B` is the main cause. Clearing the flag (`UNMARK_DUPLICATES`) is kept, since preseq must see every duplicate read. With `-resume` only `PRESEQ_LCEXTRAP` and MultiQC run again.
+
 ## [1.1.2] - 2026-12-14
 
 ### Fixed

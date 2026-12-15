@@ -9,6 +9,7 @@ process PRESEQ_LCEXTRAP {
         : 'community.wave.seqera.io/library/preseq:3.2.0--c485d1f68d51de10' }"
     publishDir "${params.outdir}/qc/preseq", mode: 'copy', pattern: '*.lc_extrap.txt'
 
+    // -B: the input is BAM (without it preseq reads the file as BED text and its counts are meaningless)
     // preseq sometimes fails on very low-duplication libraries: retry once without the defect check,
     // and if it still fails, carry on without a preseq curve for that sample
     errorStrategy { task.attempt <= 1 ? 'retry' : 'ignore' }
@@ -23,7 +24,7 @@ process PRESEQ_LCEXTRAP {
     script:
     def defects = task.attempt > 1 ? '-defects' : ''
     """
-    preseq lc_extrap -pe ${defects} -output ${meta.id}.lc_extrap.txt ${bam}
+    preseq lc_extrap -B -pe ${defects} -output ${meta.id}.lc_extrap.txt ${bam}
     """
 
     stub:
