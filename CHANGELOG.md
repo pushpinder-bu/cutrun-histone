@@ -5,6 +5,16 @@ Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+### Added
+- **Adapter trimming before alignment** (`TRIM_ADAPTERS`, cutadapt 5.2; `--trim_adapters`, `--adapter_r1`, `--adapter_r2`, `--trim_min_length`). TruSeq and Nextera 3' adapters are removed from both reads; cutadapt logs go to `qc/cutadapt/` and MultiQC. FastQC still runs on the raw reads.
+
+### Changed
+- **bowtie2 `--dovetail`** (`--bowtie2_dovetail`, default on): mates of fragments shorter than the read, which extend past each other, now count as proper pairs.
+- Together these keep fragments shorter than the read. Without them, fragments of 120 bp or less were absent from the BAMs: on a TF CUT&RUN library (KLF5, 1M read pairs) 0% of proper pairs were <= 120 bp before and 12.9% after, with 10% more proper pairs (concordant unique 45.2% -> 53.0%). `--dovetail` alone recovered the pairs but not their true fragment length, so both changes are needed. This matters most for transcription-factor CUT&RUN; histone marks, whose fragments are mostly nucleosome-sized, change less.
+- **Alignment and every later step rerun** with this version (the alignment command changed), so results differ from 1.1.x. `--trim_adapters false --bowtie2_dovetail false` reproduces the 1.1.x alignment.
+
 ## [1.1.3] - 2026-12-15
 
 ### Fixed

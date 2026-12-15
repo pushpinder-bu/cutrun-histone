@@ -4,13 +4,14 @@
 
 A Nextflow pipeline for paired-end CUT&RUN histone-mark data (e.g. H3K27me3, H3K4me3 with IgG controls), set up for the BU SCC cluster.
 
-> **Version:** 1.1.3 (see [CHANGELOG](CHANGELOG.md)).
+> **Version:** 1.2.0 (see [CHANGELOG](CHANGELOG.md)).
 
 ## What it does
 
 | Step | Tools | Status |
 |---|---|---|
-| Alignment to GRCh38 (`--local`, paired-end) | bowtie2, samtools | done |
+| Adapter trimming (TruSeq + Nextera, both reads) | cutadapt | done |
+| Alignment to GRCh38 (`--local --dovetail`, paired-end) | bowtie2, samtools | done |
 | Sort, mark duplicates, keep uniquely mapped non-duplicate reads | sambamba, samtools | done |
 | RPGC-normalized bigWigs | deepTools `bamCoverage` | done |
 | QC: FastQC, duplication, library complexity, MultiQC | FastQC, samtools, preseq, MultiQC | done |
@@ -57,6 +58,7 @@ Every step runs in its own container with a pinned tool version, so results do n
 |---|---|
 | UNTAR_INDEX (only for a `.tar.gz` index) | GNU tar |
 | FASTQC | FastQC 0.13.0 |
+| TRIM_ADAPTERS | cutadapt 5.2 |
 | ALIGN | bowtie2 2.5.5, samtools 1.24 |
 | FILTER_BAM | sambamba 1.0.1 |
 | BAMCOVERAGE | deepTools 3.5.6 |
@@ -109,6 +111,10 @@ The Nextflow controller itself needs to keep running for the whole run. Either s
 |---|---|
 | `--input` | `samplesheet.csv` |
 | `--outdir` | `results` |
+| `--trim_adapters` | Trim adapters with cutadapt before alignment (default `true`) |
+| `--adapter_r1`, `--adapter_r2` | 3' adapters to remove, comma-separated (default TruSeq `AGATCGGAAGAGC` and Nextera `CTGTCTCTTATACACATCT`) |
+| `--trim_min_length` | Drop pairs with a read shorter than this after trimming (default `0`: keep all, so read counts stay raw) |
+| `--bowtie2_dovetail` | bowtie2 `--dovetail` (default `true`) |
 | `--bowtie2_index` | Prefix of a bowtie2 index (e.g. `/path/hg38` for `/path/hg38.1.bt2`), or a `.tar.gz` of an index folder. Default: GRCh38 (chr-prefixed) on `crem-bioinfo` |
 | `--effective_genome_size` | `2913022398` (GRCh38) |
 | `--bw_bin_size` | `10` |
@@ -154,7 +160,7 @@ On the BU SCC (`-profile scc`), `--mane_summary` already points to the MANE v1.5
 reference folder. Elsewhere, pass it yourself:
 
 ```bash
-nextflow run pushpinder-bu/cutrun-histone -r v1.1.3 -profile local,docker --input samplesheet.csv \
+nextflow run pushpinder-bu/cutrun-histone -r v1.2.0 -profile local,docker --input samplesheet.csv \
     --mane_summary /path/to/MANE.GRCh38.v1.5.summary.txt.gz
 ```
 
@@ -258,7 +264,7 @@ Possible next steps: parameter schema (`nextflow_schema.json`), integration with
 
 If you use this pipeline, please cite:
 
-> Pushpinder Bawa. cutrun-histone: a Nextflow pipeline for CUT&RUN histone-mark analysis (version 1.1.3). https://github.com/pushpinder-bu/cutrun-histone
+> Pushpinder Bawa. cutrun-histone: a Nextflow pipeline for CUT&RUN histone-mark analysis (version 1.2.0). https://github.com/pushpinder-bu/cutrun-histone
 
 and the tools it uses, listed in [CITATIONS.md](CITATIONS.md).
 

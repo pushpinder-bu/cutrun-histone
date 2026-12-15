@@ -1,4 +1,4 @@
-// ALIGN: Align paired-end reads with bowtie2 (--local, --reorder) and write a BAM; the index is an input, so changing it reruns alignment
+// ALIGN: Align paired-end reads with bowtie2 (--local, --reorder, --dovetail by default) and write a BAM; the index is an input, so changing it reruns alignment
 
 process ALIGN {
     tag "$meta.id"
@@ -22,7 +22,7 @@ process ALIGN {
     # index prefix = name of the *.rev.1.bt2 (or .bt2l) file without that ending
     idx=\$(ls *.rev.1.bt2* | head -1 | sed -E 's/\\.rev\\.1\\.bt2l?\$//')
 
-    bowtie2 -p ${task.cpus} --reorder -q --local -x \$idx \\
+    bowtie2 -p ${task.cpus} --reorder -q --local ${params.bowtie2_dovetail.toString() != 'false' ? '--dovetail' : ''} -x \$idx \\
         -1 ${r1} -2 ${r2} 2> ${meta.id}.bowtie2.log \\
       | samtools view -h -b -@ ${task.cpus} -o ${meta.id}.bam -
     """

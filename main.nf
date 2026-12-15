@@ -7,6 +7,7 @@
 include { UNTAR_INDEX } from './modules/local/untar_index'
 include { MERGE_FASTQ } from './modules/local/merge_fastq'
 include { FASTQC      } from './modules/local/fastqc'
+include { TRIM_ADAPTERS } from './modules/local/trim_adapters'
 include { ALIGN       } from './modules/local/align'
 include { FILTER_BAM  } from './modules/local/filter_bam'
 include { BAMCOVERAGE } from './modules/local/bamcoverage'
@@ -88,8 +89,17 @@ workflow {
     }
 
     // the same channel can feed several processes
-    FASTQC(ch_reads)
-    ALIGN(ch_reads, ch_index)
+    FASTQC(ch_reads)                                   // FastQC on the raw reads (shows adapter content)
+    // adapter trimming (default on): without it, fragments shorter than the read are lost or mis-sized at alignment
+    if (params.trim_adapters.toString() != 'false') {
+        TRIM_ADAPTERS(ch_reads)
+        ch_align_in = TRIM_ADAPTERS.out.reads
+        ch_trim_logs = TRIM_ADAPTERS.out.log
+    } else {
+        ch_align_in = ch_reads
+        ch_trim_logs = Channel.empty()
+    }
+    ALIGN(ch_align_in, ch_index)
 
     FILTER_BAM(ALIGN.out.bam)
     BAMCOVERAGE(FILTER_BAM.out.filtered)
@@ -182,6 +192,7 @@ workflow {
 
     // mix + collect: gather QC files from all samples and steps, then run MultiQC once
     ch_multiqc = FASTQC.out.reports.flatten()
+        .mix(ch_trim_logs)
         .mix(ALIGN.out.log.map { meta, log -> log })
         .mix(FILTER_BAM.out.log)
         .mix(SAMTOOLS_STATS.out.flagstat)

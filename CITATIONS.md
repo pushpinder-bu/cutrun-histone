@@ -7,6 +7,9 @@ If you use this pipeline, please cite it (see the README) and the tools it runs.
 - **Nextflow**
   Di Tommaso P, Chatzou M, Floden EW, Barja PP, Palumbo E, Notredame C. Nextflow enables reproducible computational workflows. *Nat Biotechnol.* 2017;35(4):316-319. doi:10.1038/nbt.3820
 
+- **Cutadapt**
+  Martin M. Cutadapt removes adapter sequences from high-throughput sequencing reads. *EMBnet.journal.* 2011;17(1):10-12. doi:10.14806/ej.17.1.200
+
 - **Bowtie 2**
   Langmead B, Salzberg SL. Fast gapped-read alignment with Bowtie 2. *Nat Methods.* 2012;9(4):357-359. doi:10.1038/nmeth.1923
 
